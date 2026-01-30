@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Convee Remixed</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@100..800&family=Fira+Code:wght@300..700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #050505;
+      --fg: #E0E0E0;
+      --primary: #00FF41;
+      --primary-dim: #008F11;
+      --secondary: #00F0FF;
+      --accent: #FFB000;
+      --destructive: #FF003C;
+      --muted: #1A1A1A;
+      --border: #333333;
+      --glass: rgba(5, 5, 5, 0.85);
+    }
+    
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    ::selection {
+      background: var(--primary);
+      color: #000;
+    }
+    
+    body {
+      font-family: 'JetBrains Mono', monospace;
+      background: var(--bg);
+      color: var(--fg);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    
+    /* Scanline effect */
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 255, 65, 0.03) 0px,
+        rgba(0, 255, 65, 0.03) 1px,
+        transparent 1px,
+        transparent 2px
+      );
+      z-index: 9999;
+    }
+    
+    /* Layout */
+    .app-container {
+      display: grid;
+      grid-template-columns: 240px 1fr 300px;
+      min-height: 100vh;
+    }
+    
+    @media (max-width: 1024px) {
+      .app-container {
+        grid-template-columns: 1fr;
+      }
+      .sidebar, .right-panel { display: none; }
+    }
+    
+    /* Sidebar */
+    .sidebar {
+      background: var(--muted);
+      border-right: 1px solid var(--border);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+    }
+    
+    .logo {
+      color: var(--primary);
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+    }
+    
+    .logo-sub {
+      color: var(--muted-foreground);
+      font-size: 0.65rem;
+      opacity: 0.6;
+      margin-bottom: 30px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    
+    .nav-item {
+      padding: 12px 16px;
+      margin-bottom: 4px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.2s;
+      text-transform: uppercase;
+      font-size: 0.75rem;
+      letter-spacing: 1px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    
+    .nav-item:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+    
+    .nav-item.active {
+      background: var(--primary);
+      color: #000;
+      border-color: var(--primary);
+    }
+    
+    .nav-item .icon {
+      width: 16px;
+      text-align: center;
+    }
+    
+    /* Main Content */
+    .main-content {
+      padding: 20px 30px;
+      overflow-y: auto;
+      max-height: 100vh;
+    }
+    
+    .page-header {
+      margin-bottom: 30px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    
+    .page-title {
+      font-size: 2rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 3px;
+      color: var(--primary);
+    }
+    
+    .page-subtitle {
+      font-size: 0.75rem;
+      opacity: 0.6;
+      margin-top: 8px;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+    }
+    
+    /* Right Panel */
+    .right-panel {
+      background: var(--muted);
+      border-left: 1px solid var(--border);
+      padding: 20px;
+    }
+    
+    .panel-section {
+      margin-bottom: 30px;
+    }
+    
+    .panel-title {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: var(--primary);
+      margin-bottom: 15px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    
+    /* Cards */
+    .card {
+      background: var(--glass);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      padding: 20px;
+      margin-bottom: 15px;
+      transition: border-color 0.3s;
+    }
+    
+    .card:hover {
+      border-color: var(--primary-dim);
+    }
+    
+    /* Stats Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 15px;
+      margin-bottom: 30px;
+    }
+    
+    .stat-card {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      padding: 20px;
+      text-align: center;
+    }
+    
+    .stat-value {
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+    
+    .stat-label {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      opacity: 0.6;
+      margin-top: 8px;
+    }
+    
+    /* Forms */
+    .input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      padding: 12px 0;
+      color: var(--fg);
+      font-family: inherit;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    
+    .input:focus {
+      border-color: var(--primary);
+    }
+    
+    .input::placeholder {
+      color: rgba(255,255,255,0.2);
+    }
+    
+    .textarea {
+      width: 100%;
+      background: var(--muted);
+      border: 1px solid var(--border);
+      padding: 15px;
+      color: var(--fg);
+      font-family: inherit;
+      font-size: 0.85rem;
+      outline: none;
+      resize: vertical;
+      min-height: 100px;
+    }
+    
+    .textarea:focus {
+      border-color: var(--primary);
+    }
+    
+    .btn {
+      background: transparent;
+      border: 1px solid var(--primary);
+      color: var(--primary);
+      padding: 12px 24px;
+      font-family: inherit;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    
+    .btn:hover {
+      background: var(--primary);
+      color: #000;
+    }
+    
+    .btn-secondary {
+      border-color: var(--secondary);
+      color: var(--secondary);
+    }
+    
+    .btn-secondary:hover {
+      background: var(--secondary);
+      color: #000;
+    }
+    
+    .btn-accent {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    
+    .btn-accent:hover {
+      background: var(--accent);
+      color: #000;
+    }
+    
+    .btn-destructive {
+      border-color: var(--destructive);
+      color: var(--destructive);
+    }
+    
+    .btn-destructive:hover {
+      background: var(--destructive);
+      color: #fff;
+    }
+    
+    /* Posts */
+    .post {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      margin-bottom: 15px;
+    }
+    
+    .post-header {
+      padding: 15px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    
+    .post-author {
+      color: var(--secondary);
+      font-size: 0.85rem;
+    }
+    
+    .post-path {
+      font-size: 0.7rem;
+      opacity: 0.5;
+      cursor: pointer;
+    }
+    
+    .post-path:hover {
+      color: var(--primary);
+      opacity: 1;
+    }
+    
+    .post-content {
+      padding: 20px;
+      line-height: 1.6;
+    }
+    
+    .post-hash {
+      padding: 10px 20px;
+      background: rgba(0,255,65,0.05);
+      font-size: 0.65rem;
+      font-family: 'Fira Code', monospace;
+      color: var(--primary-dim);
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    
+    .ai-response {
+      padding: 15px 20px;
+      background: rgba(0,240,255,0.05);
+      border-top: 1px solid var(--border);
+    }
+    
+    .ai-response-label {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--secondary);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .ai-response-content {
+      font-size: 0.85rem;
+      line-height: 1.6;
+      opacity: 0.9;
+    }
+    
+    /* Pulse Log */
+    .pulse-item {
+      padding: 12px 15px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.75rem;
+    }
+    
+    .pulse-item:last-child {
+      border-bottom: none;
+    }
+    
+    .pulse-action {
+      color: var(--accent);
+      text-transform: uppercase;
+      font-size: 0.7rem;
+      letter-spacing: 1px;
+    }
+    
+    .pulse-hash {
+      font-family: 'Fira Code', monospace;
+      font-size: 0.6rem;
+      color: var(--primary-dim);
+      margin-top: 4px;
+    }
+    
+    .pulse-time {
+      font-size: 0.6rem;
+      opacity: 0.5;
+      margin-top: 4px;
+    }
+    
+    /* Status indicators */
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 8px;
+    }
+    
+    .status-online { background: var(--primary); box-shadow: 0 0 10px var(--primary); }
+    .status-offline { background: var(--destructive); }
+    .status-warning { background: var(--accent); }
+    
+    /* Identity card */
+    .identity-card {
+      background: linear-gradient(135deg, var(--muted) 0%, rgba(0,255,65,0.1) 100%);
+      border: 1px solid var(--primary-dim);
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    
+    .identity-handle {
+      font-size: 1.2rem;
+      color: var(--primary);
+      margin-bottom: 5px;
+    }
+    
+    .identity-did {
+      font-size: 0.6rem;
+      font-family: 'Fira Code', monospace;
+      opacity: 0.5;
+      word-break: break-all;
+    }
+    
+    .identity-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 15px;
+      padding-top: 15px;
+      border-top: 1px solid var(--border);
+    }
+    
+    .identity-stat {
+      text-align: center;
+    }
+    
+    .identity-stat-value {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--secondary);
+    }
+    
+    .identity-stat-label {
+      font-size: 0.6rem;
+      text-transform: uppercase;
+      opacity: 0.6;
+    }
+    
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.8);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+    
+    .modal-overlay.active {
+      display: flex;
+    }
+    
+    .modal {
+      background: var(--bg);
+      border: 1px solid var(--primary);
+      padding: 30px;
+      max-width: 500px;
+      width: 90%;
+    }
+    
+    .modal-title {
+      font-size: 1.2rem;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: var(--primary);
+      margin-bottom: 20px;
+      padding-bottom: 15px;
+      border-bottom: 1px solid var(--border);
+    }
+    
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+    }
+    
+    /* Commitment */
+    .commitment {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      padding: 15px 20px;
+      margin-bottom: 10px;
+    }
+    
+    .commitment-title {
+      font-size: 0.9rem;
+      margin-bottom: 8px;
+    }
+    
+    .commitment-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.7rem;
+      opacity: 0.6;
+    }
+    
+    .commitment-stake {
+      color: var(--accent);
+    }
+    
+    .commitment-status {
+      padding: 2px 8px;
+      font-size: 0.6rem;
+      text-transform: uppercase;
+    }
+    
+    .commitment-status.active { border: 1px solid var(--primary); color: var(--primary); }
+    .commitment-status.completed { border: 1px solid var(--secondary); color: var(--secondary); }
+    .commitment-status.abandoned { border: 1px solid var(--destructive); color: var(--destructive); }
+    
+    /* Repo */
+    .repo-item {
+      padding: 15px;
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    
+    .repo-item:hover {
+      border-color: var(--primary);
+      background: rgba(0,255,65,0.05);
+    }
+    
+    .repo-path {
+      color: var(--primary);
+      font-size: 0.85rem;
+      font-family: 'Fira Code', monospace;
+    }
+    
+    .repo-desc {
+      font-size: 0.75rem;
+      opacity: 0.6;
+      margin-top: 5px;
+    }
+    
+    /* Loading */
+    .loading {
+      color: var(--primary);
+      animation: pulse 1s infinite;
+    }
+    
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+    
+    /* Hidden pages */
+    .page { display: none; }
+    .page.active { display: block; }
+    
+    /* Kernel status bar */
+    .kernel-status {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--muted);
+      border-top: 1px solid var(--border);
+      padding: 8px 20px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      z-index: 100;
+    }
+    
+    .kernel-status-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    /* Toast notifications */
+    .toast-container {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 2000;
+    }
+    
+    .toast {
+      background: var(--muted);
+      border: 1px solid var(--primary);
+      padding: 15px 20px;
+      margin-bottom: 10px;
+      font-size: 0.8rem;
+      animation: slideIn 0.3s ease;
+    }
+    
+    @keyframes slideIn {
+      from { transform: translateX(100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+    
+    .form-group {
+      margin-bottom: 20px;
+    }
+    
+    .form-label {
+      display: block;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+      opacity: 0.7;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Sidebar -->
+    <nav class="sidebar">
+      <div class="logo">Convee</div>
+      <div class="logo-sub">Remixed // Sovereign Terminal</div>
+      
+      <div class="nav-item active" data-page="dashboard" data-testid="nav-dashboard">
+        <span class="icon">◈</span> Dashboard
+      </div>
+      <div class="nav-item" data-page="discourse" data-testid="nav-discourse">
+        <span class="icon">◇</span> Discourse
+      </div>
+      <div class="nav-item" data-page="repos" data-testid="nav-repos">
+        <span class="icon">⬡</span> Repos
+      </div>
+      <div class="nav-item" data-page="commitments" data-testid="nav-commitments">
+        <span class="icon">◎</span> Commitments
+      </div>
+      <div class="nav-item" data-page="pulses" data-testid="nav-pulses">
+        <span class="icon">⟁</span> Pulse Log
+      </div>
+      <div class="nav-item" data-page="identity" data-testid="nav-identity">
+        <span class="icon">⬢</span> Identity
+      </div>
+    </nav>
+    
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- Dashboard Page -->
+      <div class="page active" id="page-dashboard">
+        <div class="page-header">
+          <h1 class="page-title">Dashboard</h1>
+          <p class="page-subtitle">Kernel State // Trust Metrics</p>
+        </div>
+        
+        <div class="stats-grid" data-testid="stats-grid">
+          <div class="stat-card">
+            <div class="stat-value" id="stat-karma">0</div>
+            <div class="stat-label">Karma</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="stat-pulses">0</div>
+            <div class="stat-label">Pulses</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="stat-streak">0</div>
+            <div class="stat-label">Streak</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="stat-trust">1.0</div>
+            <div class="stat-label">Trust Score</div>
+          </div>
+        </div>
+        
+        <div class="card">
+          <div class="panel-title">Kernel State</div>
+          <div style="font-family: 'Fira Code', monospace; font-size: 0.75rem;">
+            <div>HEAD: <span id="kernel-head" style="color: var(--primary);">GENESIS</span></div>
+            <div style="margin-top: 8px;">INDEX: <span id="kernel-index" style="color: var(--secondary);">0</span></div>
+          </div>
+        </div>
+        
+        <div class="card">
+          <div class="panel-title">Recent Activity</div>
+          <div id="recent-pulses"></div>
+        </div>
+      </div>
+      
+      <!-- Discourse Page -->
+      <div class="page" id="page-discourse">
+        <div class="page-header">
+          <h1 class="page-title">Public Discourse</h1>
+          <p class="page-subtitle">Hash-Verified Social Feed // AI-Augmented</p>
+        </div>
+        
+        <div class="card" style="margin-bottom: 30px;">
+          <textarea class="textarea" id="post-content" placeholder="Share your thoughts with the collective..." data-testid="post-input"></textarea>
+          <div style="margin-top: 15px; display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-size: 0.7rem; opacity: 0.5;">Posts are signed, hashed, and stored locally</span>
+            <button class="btn" id="btn-post" data-testid="post-submit-btn">Broadcast</button>
+          </div>
+        </div>
+        
+        <div id="posts-feed" data-testid="posts-feed"></div>
+      </div>
+      
+      <!-- Repos Page -->
+      <div class="page" id="page-repos">
+        <div class="page-header">
+          <h1 class="page-title">Repos</h1>
+          <p class="page-subtitle">Deterministic Identity-Linked Projects</p>
+        </div>
+        
+        <button class="btn" id="btn-new-repo" style="margin-bottom: 20px;" data-testid="new-repo-btn">+ New Repo</button>
+        
+        <div id="repos-list" data-testid="repos-list"></div>
+      </div>
+      
+      <!-- Commitments Page -->
+      <div class="page" id="page-commitments">
+        <div class="page-header">
+          <h1 class="page-title">Commitments</h1>
+          <p class="page-subtitle">Staked Promises // Karma-Backed</p>
+        </div>
+        
+        <button class="btn btn-accent" id="btn-new-commitment" style="margin-bottom: 20px;" data-testid="new-commitment-btn">+ New Commitment</button>
+        
+        <div id="commitments-list" data-testid="commitments-list"></div>
+      </div>
+      
+      <!-- Pulse Log Page -->
+      <div class="page" id="page-pulses">
+        <div class="page-header">
+          <h1 class="page-title">Pulse Log</h1>
+          <p class="page-subtitle">Immutable Hash-Linked Truth Graph</p>
+        </div>
+        
+        <div class="card">
+          <div id="pulse-log" data-testid="pulse-log"></div>
+        </div>
+      </div>
+      
+      <!-- Identity Page -->
+      <div class="page" id="page-identity">
+        <div class="page-header">
+          <h1 class="page-title">Identity</h1>
+          <p class="page-subtitle">DID-Based Sovereign Identity</p>
+        </div>
+        
+        <div id="identity-section"></div>
+      </div>
+    </main>
+    
+    <!-- Right Panel -->
+    <aside class="right-panel">
+      <div class="panel-section">
+        <div class="panel-title">AI Status</div>
+        <div id="ai-status" style="font-size: 0.75rem;">
+          <div class="kernel-status-item">
+            <span class="status-dot status-offline" id="ollama-status-dot"></span>
+            <span>Ollama: <span id="ollama-status-text">Checking...</span></span>
+          </div>
+        </div>
+      </div>
+      
+      <div class="panel-section">
+        <div class="panel-title">P2P Network</div>
+        <div style="font-size: 0.75rem;">
+          <div class="kernel-status-item">
+            <span class="status-dot status-warning"></span>
+            <span>Local Mode (IndexedDB)</span>
+          </div>
+          <div style="margin-top: 10px; font-size: 0.65rem; opacity: 0.6;">
+            Transport-agnostic architecture ready for P2P sync
+          </div>
+        </div>
+      </div>
+      
+      <div class="panel-section">
+        <div class="panel-title">Leaderboard</div>
+        <div id="leaderboard" data-testid="leaderboard"></div>
+      </div>
+    </aside>
+  </div>
+  
+  <!-- Kernel Status Bar -->
+  <div class="kernel-status">
+    <div class="kernel-status-item">
+      <span class="status-dot status-online" id="kernel-status-dot"></span>
+      <span>Kernel: <span id="kernel-status-text">Active</span></span>
+    </div>
+    <div class="kernel-status-item">
+      Head: <span id="status-head" style="color: var(--primary); margin-left: 5px;">GENESIS</span>
+    </div>
+    <div class="kernel-status-item">
+      Pulses: <span id="status-pulse-count" style="color: var(--secondary); margin-left: 5px;">0</span>
+    </div>
+  </div>
+  
+  <!-- Toast Container -->
+  <div class="toast-container" id="toast-container"></div>
+  
+  <!-- Identity Modal -->
+  <div class="modal-overlay" id="modal-identity">
+    <div class="modal">
+      <div class="modal-title">Create Identity</div>
+      <div class="form-group">
+        <label class="form-label">Handle</label>
+        <input type="text" class="input" id="input-handle" placeholder="your-handle" data-testid="identity-handle-input">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Display Name (optional)</label>
+        <input type="text" class="input" id="input-display-name" placeholder="Display Name" data-testid="identity-name-input">
+      </div>
+      <div class="modal-actions">
+        <button class="btn" id="btn-create-identity" data-testid="create-identity-btn">Generate DID</button>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Repo Modal -->
+  <div class="modal-overlay" id="modal-repo">
+    <div class="modal">
+      <div class="modal-title">Create Repo</div>
+      <div class="form-group">
+        <label class="form-label">Repo Name</label>
+        <input type="text" class="input" id="input-repo-name" placeholder="my-project" data-testid="repo-name-input">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <input type="text" class="input" id="input-repo-desc" placeholder="Project description" data-testid="repo-desc-input">
+      </div>
+      <div class="modal-actions">
+        <button class="btn" id="btn-create-repo" data-testid="create-repo-btn">Create</button>
+        <button class="btn btn-secondary" id="btn-cancel-repo">Cancel</button>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Commitment Modal -->
+  <div class="modal-overlay" id="modal-commitment">
+    <div class="modal">
+      <div class="modal-title">Create Commitment</div>
+      <div class="form-group">
+        <label class="form-label">Commitment Title</label>
+        <input type="text" class="input" id="input-commitment-title" placeholder="I commit to..." data-testid="commitment-title-input">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <input type="text" class="input" id="input-commitment-desc" placeholder="Details..." data-testid="commitment-desc-input">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Karma Stake</label>
+        <input type="number" class="input" id="input-commitment-stake" value="10" min="1" data-testid="commitment-stake-input">
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-accent" id="btn-create-commitment" data-testid="create-commitment-btn">Stake & Commit</button>
+        <button class="btn btn-secondary" id="btn-cancel-commitment">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="convee.js"></script>
+</body>
+</html>
